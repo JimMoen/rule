@@ -15,7 +15,10 @@
       {"domain_suffix": [".ts.net"], "server": "tailscale"},
       {"clash_mode": "Direct", "server": "ali"},
       {"clash_mode": "Global", "server": "fakeip"},
+      {"rule_set": "geosite-steam@cn", "server": "ali", "rewrite_ttl": 600},
+      {"domain_suffix": ["cm.steampowered.com", "steamcdn-a.akamaihd.net", "alibaba.cdn.steampipe.steamcontent.com", "steamcontent.tnkjmec.com", "steamserver.net", "steam.clngaa.com", "gstore.val.smogfly.com", "yif.gdtstream.com"], "server": "ali", "rewrite_ttl": 600},
       {"rule_set": ["fakeipfilter-cn", "geosite-cn", "geosite-microsoft@cn", "geosite-apple@cn", "geosite-private"], "server": "ali"},
+      {"query_type": ["A", "AAAA"], "domain_suffix": ["steamcontent.com"], "server": "fakeip", "rewrite_ttl": 1},
       {"rule_set": "fakeipfilter-!cn", "server": "google"},
       {"type": "logical", "mode": "and", "rules": [{"query_type": ["A", "AAAA"]}, {"rule_set": "geosite-geolocation-!cn", "invert": true}], "action": "evaluate", "server": "google", "client_subnet": "223.5.5.0/24","timeout": "2s"},
       {"match_response": true, "rule_set": "geoip-cn", "server": "ali"},
@@ -34,6 +37,21 @@
       "outbounds": [
         "ZJ-US-AnyTLS",
         "ZJ-US-Hysteria2"
+      ]
+    },
+    {
+      "tag": "Steam 商店和社区",
+      "type": "selector",
+      "outbounds": [
+        "默认代理"
+      ]
+    },
+    {
+      "tag": "Steam 下载",
+      "type": "selector",
+      "outbounds": [
+        "直连",
+        "默认代理"
       ]
     },
     {
@@ -119,7 +137,9 @@
       {"rule_set": "geosite-okx", "outbound": "默认代理"},
       {"rule_set": "geosite-category-cryptocurrency", "outbound": "默认代理"},
       {"rule_set": "geosite-steam@cn", "outbound": "直连"},
-      {"rule_set": "geosite-steam", "outbound": "默认代理"},
+      {"domain_suffix": ["cm.steampowered.com", "steamcdn-a.akamaihd.net", "alibaba.cdn.steampipe.steamcontent.com", "steamcontent.tnkjmec.com", "steamserver.net", "steam.clngaa.com", "gstore.val.smogfly.com", "yif.gdtstream.com"], "outbound": "直连"},
+      {"domain_suffix": ["steamcontent.com", "steam.cdn.on.net", "steam.eca.qtlglb.com", "steam.naeu.qtlglb.com", "steam.ru.qtlglb.com", "steam.apac.qtlglb.com", "steam.cdn.webra.ru", "edge.steam-dns.top.comcast.net", "steam.cdn.orcon.net.nz", "steam.cdn.slingshot.co.nz", "a4e8s8k3.map2.ssl.hwcdn.net", "f3b7q2p3.ssl.hwcdn.net", "steampipe-kr.akamaized.net", "steampipe-partner.akamaized.net", "steampipe.akamaized.net"], "outbound": "Steam 下载"},
+      {"rule_set": "geosite-steam", "outbound": "Steam 商店和社区"},
       {"rule_set": "geosite-geolocation-!cn", "outbound": "默认代理"},
       {"inbound": "mixed-in", "action": "resolve"},
       {"rule_set": "geoip-telegram", "outbound": "默认代理"},
