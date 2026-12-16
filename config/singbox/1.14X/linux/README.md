@@ -28,7 +28,8 @@ tailscale serve -> macOS 浏览器
 - Sub-Store 更新由 systemd timer 下载、`sing-box check`、原子替换并重启，
   不依赖 Linux GUI 的 profile/cache 权限。
 - Linux TUN 使用 `gvisor`、排除 `tailscale0` 和 Tailscale 地址，并在
-  `auto_redirect` 的 pre-match 中 bypass Tailscale 流量。
+  `auto_redirect` 的 pre-match 中 bypass Tailscale 虚拟网段和
+  `tailscaled` 自身的 underlay 流量。
 
 ## 文件
 
@@ -117,18 +118,53 @@ https://<linux-host>.<tailnet>.ts.net:9090/dashboard/
 
 ## Tailscale 与 SSH 行为
 
-1.14X Linux 模板包含四层 Tailscale 保护：
+1.14X Linux 模板包含六层 Tailscale 保护：
 
 ```text
 DNS: .ts.net -> tailscale（显式查询 100.100.100.100）
 Route: .ts.net -> resolve via tailscale，再按 IP 路由到 Tailscale直连
 TUN: route_exclude_address + exclude_interface tailscale0
 Route: 100.64.0.0/10 和 fd7a:115c:a1e0::/48 在 pre-match bypass
+Route: process_name=tailscaled/.tailscaled-wrapped 在 pre-match bypass，其他上下文走直连
+Route: UDP 40000 peer relay 兜底在 pre-match bypass，其他上下文走直连
 ```
 
 如果 Tailscale 接口不是 `tailscale0`，同时修改模板中的 `exclude_interface`
 和 `Tailscale直连` 的 `bind_interface`。
 如果使用了自定义 MagicDNS 后缀，把该后缀加入 DNS 规则的 `domain_suffix`。
+
+`Tailscale直连` 只适用于发往 Tailscale 虚拟地址的流量。`tailscaled` 建立
+控制平面连接、WireGuard、连接 DERP 或使用 peer relay 时，实际 socket 的
+目的地址是公网 IPv4/IPv6，不会匹配 `100.64.0.0/10`。如果没有单独的进程
+规则，这些 UDP 包会被 sniff 成 `stun`/`quic` 后拒绝，其他 underlay 流量
+则会命中 final。
+
+Nix 包会用 shell wrapper 启动守护进程，`/proc/<pid>/exe` 的 basename 可能是
+`.tailscaled-wrapped`，此时单靠 `tailscaled` 匹配不到。模板因此同时匹配
+`tailscaled` 和 `.tailscaled-wrapped`，不绑定发行版安装路径，Arch、
+Debian 等发行版只要守护进程 basename 是 `tailscaled` 也能命中。模板还在
+sniff/reject 之前加一条仅针对 UDP 40000 的 peer relay 兜底。这样即使
+“漏网之鱼”切换到代理，peer relay 的 underlay 也不会被带进代理出口。
+
+`bypass` 规则必须同时指定 `outbound`。sing-box 文档明确说明：不带
+`outbound` 的 `bypass` 只在 `auto_redirect` 的 pre-match 阶段生效；对于
+非 `auto_redirect` 连接和已经建立的连接，该规则会被跳过。Tailscale 自己
+创建的 socket 在 sing-box 重启前就可能已经存在，因此只写
+`action: "bypass"` 会让 underlay 重新落到 `final`。写成
+`action: "bypass", outbound: "直连"` 后，pre-match 仍然走内核 bypass，
+其他上下文按普通 route 规则走 `直连`，两种路径都不会被“漏网之鱼”带走。
+
+如果实际 peer relay 端口不是 40000，按 `sudo ss -unp | grep tailscaled`
+的结果修改模板中的端口；不要把整段 public UDP 都改成 bypass。
+
+浏览器登录页 `login.tailscale.com` 不属于 `tailscaled` 进程流量，模板单独
+把它指向 `默认代理`，保证 Tailscale 的 Google OAuth 登录链路仍可走代理。
+
+进程规则依赖读取 `/proc/<pid>/exe` 和 `/proc/<pid>/fd`。本目录的
+`sing-box.service` 以独立的 `sing-box` 用户运行，所以必须保留
+`CAP_SYS_PTRACE` 和 `CAP_DAC_READ_SEARCH`，否则 sing-box 只能看到自己
+用户创建的 socket，无法识别 root 运行的 `tailscaled`。这两个 capability
+会扩大代理进程的权限，只应在接受该 tradeoff 时启用。
 
 mixed inbound 通过系统 HTTP 代理收到 `.ts.net` 域名时，普通 `直连` outbound
 会使用 `ali` resolver，可能得到 `NXDOMAIN`。模板因此使用独立的 `tailscale`

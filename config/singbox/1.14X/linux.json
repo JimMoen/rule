@@ -62,12 +62,15 @@
   ],
   "route": {
     "rules": [
+      {"process_name": ["tailscaled", ".tailscaled-wrapped"], "action": "bypass", "outbound": "直连"},
+      {"network": "udp", "port": 40000, "action": "bypass", "outbound": "直连"},
       {"domain_suffix": [".ts.net"], "action": "resolve", "server": "tailscale"},
       {"ip_cidr": ["100.64.0.0/10", "fd7a:115c:a1e0::/48"], "action": "bypass", "outbound": "Tailscale直连"},
       {"network": "tcp", "port": 22, "action": "bypass"},
       {"type": "logical", "mode": "and", "rules": [{"port": [53, 853], "invert": true}, {"clash_mode": "Global", "invert": true}, {"type": "logical", "mode": "or", "rules": [{"ip_is_private": true}, {"rule_set": "geoip-cn"}]}], "action": "bypass"},
       {"type": "logical", "mode": "or", "rules": [{"domain_suffix": "push.apple.com"}, {"rule_set": "geoip-telegram"}], "invert": true, "action": "sniff", "sniffer": ["http", "tls", "stun", "quic", "dns"], "timeout": "100ms"},
       {"type": "logical", "mode": "or", "rules": [{"port": 53}, {"protocol": "dns"}], "action": "hijack-dns"},
+      {"domain": ["login.tailscale.com"], "outbound": "默认代理"},
       {"ip_is_private": true, "outbound": "直连"},
       {"type": "logical", "mode": "or", "rules": [{"port": 853}, {"protocol": ["stun", "quic"]}], "action": "reject", "no_drop": true},
       {"network": "icmp", "action": "resolve"},
