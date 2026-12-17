@@ -104,6 +104,8 @@
   ],
   "route": {
     "rules": [
+      {"domain_suffix": ["googleusercontent.com"], "outbound": "默认代理"},
+      {"domain_suffix": ["githubusercontent.com"], "outbound": "默认代理"},
       {"process_name": ["tailscaled", ".tailscaled-wrapped"], "action": "bypass", "outbound": "直连"},
       {"network": "udp", "port": 40000, "action": "bypass", "outbound": "直连"},
       {"domain_suffix": [".ts.net"], "action": "resolve", "server": "tailscale"},

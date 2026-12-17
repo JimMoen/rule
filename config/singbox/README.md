@@ -8,15 +8,24 @@
 
 `config/singbox/1.14X/macos.json` 是 macOS SFM 模板，`iphone.json` 保留给
 iPhone。两者共用 TUN、DNS 和分流主体；macOS 额外在全局 STUN/QUIC 拒绝规则
-之前，把 Tailscale app 或 network extension 的 TCP/UDP 流量全部路由到
+之前，把 Tailscale app 或 network extension 的 TCP/UDP 流量默认路由到
 `Tailscale直连`，避免控制平面、DERP、peer relay 和 WireGuard data plane
-被 sniff 后的 `stun`/`quic` 规则拒绝，或命中代理。普通应用的 STUN/QUIC
-拒绝规则保持不变。
+被 sniff 后的 `stun`/`quic` 规则拒绝，或落入代理/漏网之鱼。这样大陆公网 IP
+的 peer relay 节点也不会因为不在规则集内而绕到新加坡再回大陆。
 
 macOS SFM 没有 Linux `auto_redirect` 的 `bypass` 等价能力，因此这不是
 内核级 bypass，也不能保证保留 Tailscale 原 socket 的源端口/NAT mapping；
 它是当前平台能做到的最小干预。部署后可用 `tailscale netcheck` 和
 `tailscale ping` 验证。
+
+Tailscale app 本身也会请求身份提供商返回的头像地址。该请求不是控制平面或
+Tailscale 数据面，在大陆直连可能超时；因此 1.14X 各模板都在靠前位置显式把
+Google 图片域名 `googleusercontent.com` 指向 `Google`，把 GitHub 图片域名
+`githubusercontent.com` 指向 `Github`。`linux_mini.json` 没有这两个 selector，
+统一指向 `默认代理`。规则顺序保证这些头像请求不会被 macOS/Linux 的 Tailscale
+进程直连规则或 Windows 的桥接规则截走，其余 Tailscale 流量仍保持直连。若换用
+其他身份提供商导致头像不显示，应把其 `ProfilePicURL` 域名加到相应直连/桥接
+规则之前。
 
 Tailscale 登录页 `login.tailscale.com` 及 Google OAuth 流量来自浏览器，不会
 命中 `process_name` 规则，仍按普通域名规则走代理：`login.tailscale.com`

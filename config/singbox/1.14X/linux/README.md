@@ -160,6 +160,11 @@ sniff/reject 之前加一条仅针对 UDP 40000 的 peer relay 兜底。这样�
 浏览器登录页 `login.tailscale.com` 不属于 `tailscaled` 进程流量，模板单独
 把它指向 `默认代理`，保证 Tailscale 的 Google OAuth 登录链路仍可走代理。
 
+Tailscale app 请求 Google/GitHub 头像时不属于控制平面或 underlay 数据面。
+模板在 `tailscaled` bypass 之前把 `googleusercontent.com` 指向 `Google`、
+`githubusercontent.com` 指向 `Github`（`linux_mini.json` 指向 `默认代理`），
+避免头像请求被进程 bypass 直接带成直连；其他 Tailscale 流量仍按上述规则直连。
+
 进程规则依赖读取 `/proc/<pid>/exe` 和 `/proc/<pid>/fd`。本目录的
 `sing-box.service` 以独立的 `sing-box` 用户运行，所以必须保留
 `CAP_SYS_PTRACE` 和 `CAP_DAC_READ_SEARCH`，否则 sing-box 只能看到自己

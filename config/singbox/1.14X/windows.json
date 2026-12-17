@@ -69,6 +69,8 @@
     "rules": [
       {"domain_suffix": [".ts.net"], "action": "resolve", "server": "tailscale"},
       {"ip_cidr": ["100.64.0.0/10", "fd7a:115c:a1e0::/48"], "outbound": "Tailscale直连"},
+      {"domain_suffix": ["googleusercontent.com"], "outbound": "Google"},
+      {"domain_suffix": ["githubusercontent.com"], "outbound": "Github"},
       {"type": "logical", "mode": "and", "rules": [{"port": [53, 853], "invert": true}, {"clash_mode": "Global", "invert": true}, {"preferred_by": ["桥接"]}, {"rule_set": "geosite-steam@cn", "invert": true}, {"rule_set": "geosite-steam", "invert": true}, {"domain_suffix": ["cm.steampowered.com", "steamcdn-a.akamaihd.net", "alibaba.cdn.steampipe.steamcontent.com", "steamcontent.tnkjmec.com", "steamserver.net", "steam.clngaa.com", "gstore.val.smogfly.com", "yif.gdtstream.com"], "invert": true}, {"type": "logical", "mode": "or", "rules": [{"ip_is_private": true}, {"rule_set": "geoip-cn"}]}], "outbound": "桥接"},
       {"type": "logical", "mode": "or", "rules": [{"domain_suffix": "push.apple.com"}, {"rule_set": "geoip-telegram"}], "invert": true, "action": "sniff", "sniffer": ["http", "tls", "stun", "quic", "dns"], "timeout": "100ms"},
       {"type": "logical", "mode": "or", "rules": [{"port": 53}, {"protocol": "dns"}], "action": "hijack-dns"},
